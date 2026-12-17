@@ -1,0 +1,24 @@
+{
+  "name": "videomaster",
+  "displayName": "videomaster",
+  "version": "1.0.0",
+  "description": "Make a narrated explainer video about a code project, in English or Khmer: real code, real app screens (web, API, terminal, Android, iOS Simulator, Mac), diagrams and captions.",
+  "author": { "name": "CBC-Tola" },
+  "homepage": "https://github.com/CBC-Tola/videomaster",
+  "repository": "https://github.com/CBC-Tola/videomaster",
+  "license": "MIT",
+  "keywords": ["video", "explainer", "walkthrough", "documentation", "khmer"],
+  "userConfig": {
+    "language": { "type": "string", "title": "Language", "description": "Language of the voice, titles and captions. en: English. km: Khmer.", "default": "en", "options": ["en", "km"] },
+    "voiceEn": { "type": "string", "title": "English voice", "description": "A Microsoft Edge voice, such as en-US-AndrewNeural or en-US-AriaNeural (online: the narration text is sent to Microsoft). say: the offline Mac voice.", "default": "en-US-AndrewNeural" },
+    "voiceKm": { "type": "string", "title": "Khmer voice", "description": "Sreymom (woman) and Piseth (man) are Khmer voices. Brian (man) and Emma (woman) read Khmer and English words. All are free online Microsoft Edge voices.", "default": "km-KH-SreymomNeural", "options": ["km-KH-SreymomNeural", "km-KH-PisethNeural", "en-US-BrianMultilingualNeural", "en-US-EmmaMultilingualNeural"] },
+    "voiceRate": { "type": "number", "title": "Voice speed", "description": "1 is normal, 0.9 is a little slower.", "default": 0.9, "min": 0.5, "max": 2 },
+    "captions": { "type": "boolean", "title": "Captions", "description": "Draw the narration at the bottom of the picture.", "default": true },
+    "theme": { "type": "string", "title": "Theme", "description": "Colours of the video.", "default": "dark", "options": ["dark", "light"] },
+    "maxMinutes": { "type": "number", "title": "Max minutes", "description": "Longest length of one video.", "default": 5, "min": 1, "max": 60 },
+    "approvePlan": { "type": "string", "title": "Plan", "description": "ask: show the plan and wait for you. auto: start right away.", "default": "ask", "options": ["ask", "auto"] },
+    "sound": { "type": "string", "title": "Sound effects", "description": "Light sounds when the picture changes. soft: calm tones. pop: bubbly pops. keys: keyboard clicks. none: no sound effects.", "default": "soft", "options": ["soft", "pop", "keys", "none"] },
+    "soundVolume": { "type": "string", "title": "Sound volume", "description": "How loud the sound effects are. They always stay under the voice.", "default": "low", "options": ["low", "medium", "high"] },
+    "avatar": { "type": "boolean", "title": "Narrator avatar", "description": "A cartoon girl or boy in the corner who talks with the voice. A man's voice gets the boy, a woman's voice the girl.", "default": false }
+  }
+}

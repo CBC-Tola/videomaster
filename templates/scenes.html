@@ -1,0 +1,480 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>videomaster scenes</title>
+<style>
+  :root {
+    --sans: -apple-system, "Helvetica Neue", "Khmer Sangam MN", "Khmer MN", "Noto Sans Khmer", sans-serif;
+    --mono: Menlo, "SF Mono", "Khmer Sangam MN", "Khmer MN", "Noto Sans Khmer", monospace;
+    --bg: #11151c; --panel: #191f29; --bar: #202734; --line: #2f3847;
+    --text: #edf0f5; --soft: #a3aebf; --accent: #ffb454; --tint: rgb(255 180 84 / .13);
+    --shade: rgb(8 10 14 / .62); --good: #7bd88f; --bad: #ff7b72;
+    --keyword: #8ab8ff; --string: #a5d6a0; --number: #d9b3f5; --name: #7fd8d0; --comment: #8592a6;
+    --c0: #94a0b3; --c1: #ff7b72; --c2: #7bd88f; --c3: #f2cc60; --c4: #8ab8ff; --c5: #d9b3f5; --c6: #7fd8d0; --c7: #edf0f5;
+  }
+  .light {
+    --bg: #f4f5f7; --panel: #fff; --bar: #eceef2; --line: #d3d8e0;
+    --text: #18202c; --soft: #566274; --accent: #c2500a; --tint: rgb(194 80 10 / .1);
+    --shade: rgb(24 32 44 / .5); --good: #18794e; --bad: #c62828;
+    --keyword: #1d58c0; --string: #22703c; --number: #7b3fb5; --name: #0b7285; --comment: #667284;
+    --c0: #566274; --c1: #c62828; --c2: #18794e; --c3: #8f5f00; --c4: #1d58c0; --c5: #7b3fb5; --c6: #0b7285; --c7: #18202c;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--text); font: 40px/1.3 var(--sans); -webkit-font-smoothing: antialiased; }
+  /* Khmer Sangam MN has no bold, and a faked one closes the small loops. Khmer MN has a real one. */
+  :lang(km) { font-synthesis: none; }
+  :is(h1, h2, .part):lang(km) { font-family: -apple-system, "Helvetica Neue", "Khmer MN", "Khmer Sangam MN", "Noto Sans Khmer", sans-serif; }
+  .w { white-space: nowrap; }
+
+  header { position: absolute; inset: 34px 64px auto; height: 72px; display: flex; align-items: center; gap: 48px; }
+  h1 { flex: 1; min-width: 0; font-size: 50px; line-height: 72px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  h1:lang(km) { padding-bottom: 22px; margin: -8px 0 -14px; font-size: 48px; letter-spacing: 0; }
+  .progress { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 28px; }
+  .progress > span { margin-right: 16px; white-space: nowrap; }
+  .progress i { width: var(--tick, 30px); height: 6px; border-radius: 3px; background: var(--line); }
+  .progress i.done { background: var(--soft); }
+  .progress i.now { background: var(--accent); }
+
+  main { position: absolute; inset: 120px 64px 188px; display: flex; }
+  .full main { bottom: 48px; }
+  footer { position: absolute; inset: auto 0 22px; height: 156px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  footer p { max-width: 1240px; font-size: 46px; line-height: 1.32; font-weight: 500; text-wrap: balance; }
+  footer p:lang(km) { font-size: 42px; line-height: 1.75; font-weight: 400; }
+  .full footer { display: none; }
+
+  .panel { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .panel > .bar { flex: none; height: 50px; padding: 0 26px; display: flex; align-items: center; gap: 22px; background: var(--bar); font: 28px/50px var(--mono); color: var(--soft); white-space: nowrap; }
+  .bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .bar b { color: var(--accent); font-weight: 700; }
+  .bar .good { color: var(--good); }
+  .bar .bad { color: var(--bad); }
+
+  .rows { flex: 1; min-height: 0; padding: 4px 0; overflow: hidden; font-family: var(--mono); tab-size: 4; }
+  .panel.loose { flex-grow: 1; align-self: center; }
+  .loose > .rows { flex: none; padding: 20px 0 24px; }
+  .rows.above { mask-image: linear-gradient(transparent, #000 56px); }
+  .rows.below { mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+  .rows.above.below { mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+  .row { display: flex; white-space: pre; border-left: 7px solid transparent; padding: 0 26px 0 20px; }
+  .row .n { flex: none; width: 3.2ch; margin-right: 1.4ch; text-align: right; color: var(--soft); }
+  .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .lit .row > * { opacity: .42; }
+  .lit .row.near > * { opacity: .8; }
+  .lit .row.on { background: var(--tint); border-color: var(--accent); }
+  .lit .row.on > * { opacity: 1; }
+  .lit .row.on .n { color: var(--accent); }
+  .columns > .panel.loose { align-self: flex-start; }
+  .columns { flex: 1; display: flex; gap: 24px; min-width: 0; }
+  .columns .panel:first-child:not(:last-child) { flex: 0 0 37%; }
+
+  .hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag, .hljs-tag .hljs-name, .hljs-section, .hljs-meta { color: var(--keyword); }
+  .hljs-string, .hljs-regexp, .hljs-addition, .hljs-template-tag { color: var(--string); }
+  .hljs-number, .hljs-symbol, .hljs-type, .hljs-variable.constant_ { color: var(--number); }
+  .hljs-title, .hljs-attr, .hljs-attribute, .hljs-selector-class, .hljs-selector-id, .hljs-property { color: var(--name); }
+  .hljs-comment, .hljs-quote { color: var(--comment); }
+  .hljs-deletion { color: var(--bad); }
+  .hljs-subst { color: var(--text); }
+
+  .tree .row { align-items: center; }
+  .tree svg { flex: none; width: .95em; height: .95em; margin-right: .5em; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linejoin: round; }
+  .tree .on svg { stroke: var(--accent); }
+  .tree .in { flex: none; align-self: stretch; width: 1.45em; margin-left: .45em; margin-right: -.45em; border-left: 2px solid var(--line); opacity: 1 !important; }
+
+  .card { align-self: center; padding: 0 76px; max-width: 1640px; }
+  .card h2 { font-size: 100px; line-height: 1.1; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
+  .card h2:lang(km) { font-size: 84px; line-height: 1.6; letter-spacing: 0; }
+  .card p { margin-top: 34px; font-size: 44px; color: var(--soft); }
+  .card p:lang(km) { margin-top: 18px; line-height: 1.7; }
+  .card .part { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; font-size: 38px; color: var(--accent); font-weight: 600; }
+  .card .part > span { margin-right: 18px; }
+  .card .part i { width: 52px; height: 8px; border-radius: 4px; background: var(--line); }
+  .card .part i.done { background: var(--soft); }
+  .card .part i.now { background: var(--accent); }
+
+  ol { align-self: center; width: 100%; padding: 0 12px; list-style: none; display: flex; flex-direction: column; gap: 40px; }
+  li { display: flex; gap: 40px; font-size: 56px; line-height: 1.3; font-weight: 500; }
+  li:lang(km) { font-size: 50px; line-height: 1.7; font-weight: 400; }
+  li b { flex: none; width: 1.1em; text-align: right; color: var(--accent); font-weight: 650; }
+  li.later { visibility: hidden; }
+  code { font-family: var(--mono); font-size: .88em; padding: .08em .3em; border-radius: .2em; background: var(--bar); white-space: nowrap; }
+
+  .diagram { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .diagram svg {
+    --mermaid-fontFamily: var(--sans); --mermaid-fontSize: 24px; --mermaid-mainBkg: var(--panel); --mermaid-nodeBorder: var(--soft); --mermaid-nodeTextColor: var(--text);
+    --mermaid-lineColor: var(--soft); --mermaid-arrowheadColor: var(--soft); --mermaid-titleColor: var(--soft); --mermaid-dropShadow: none;
+    max-width: none !important; flex: none; overflow: visible;
+  }
+  .diagram svg text { fill: var(--text) !important; }
+  .diagram :is(.edge, .transition, .message) :is(path, line), .diagram .actor-line { stroke: var(--soft) !important; }
+  .diagram .marker:not(g), .diagram .arrowhead { fill: var(--soft) !important; stroke: none !important; }
+  .diagram .marker circle { fill: var(--bg) !important; stroke: var(--soft) !important; }
+  .diagram .edgeLabel rect { fill: var(--bg) !important; stroke: none !important; }
+  .diagram :is(.edgeLabel, .cluster) text { fill: var(--soft) !important; }
+  .diagram .cluster rect { fill: var(--bar) !important; fill-opacity: .5; stroke: var(--line) !important; }
+  .diagram :is(.node, .participant) :is(rect, polygon, circle, ellipse, path) { stroke: var(--soft) !important; }
+  .diagram :is(.node, .participant) :is(rect, polygon, circle, ellipse, path):not([fill=none]) { fill: var(--panel) !important; }
+  .diagram .node:not(:has(.outer-path)) rect { rx: 8px; }
+  .diagram .faded:not(.edgeLabel), .diagram .faded text { opacity: .34; }
+  .diagram .faded:not(.edgeLabel) text { opacity: 1; }
+  .diagram .focus :is(rect, polygon, circle, ellipse, path) { stroke: var(--accent) !important; stroke-width: 3px; }
+  .diagram .focus :is(rect, polygon, circle, ellipse, path):not([fill=none]) { fill: color-mix(in srgb, var(--accent) 20%, var(--panel)) !important; }
+  .diagram .focus text { font-weight: 600; }
+  .diagram :is(.edge, .transition, .message).linked :is(path, line) { stroke: var(--accent) !important; }
+  .diagram .linked .marker:not(g), .diagram .linked .arrowhead { fill: var(--accent) !important; stroke: none !important; }
+  .diagram .edgeLabel.linked text, .diagram .message.linked text { fill: var(--text) !important; }
+
+  .stage { flex: 1; position: relative; }
+  .shot { position: absolute; overflow: hidden; border-radius: 12px; background: var(--panel); box-shadow: 0 0 0 2px var(--line); }
+  .shot img { position: absolute; display: block; max-width: none; }
+  .shot.phone { border-radius: 38px; box-shadow: 0 0 0 10px var(--bar), 0 0 0 12px var(--line); }
+  .mark { position: absolute; border: 5px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 4000px var(--shade); }
+  .shot.map { box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--soft); border-radius: 8px; }
+  .map .mark { border-width: 4px; border-radius: 4px; box-shadow: 0 0 0 4000px rgb(8 10 14 / .25); }
+  .portrait header { width: 1160px; height: auto; display: block; }
+  .portrait header .progress { height: 72px; }
+  .portrait h1 { margin-top: 20px; font-size: 64px; line-height: 1.2; white-space: normal; text-wrap: balance; max-height: 3.6em; }
+  .portrait h1:lang(km) { font-size: 56px; line-height: 1.6; max-height: 4.8em; }
+  .alone h1 { font-size: 84px; }
+  .alone h1:lang(km) { font-size: 72px; }
+  .portrait main { top: 46px; }
+</style>
+<body></body>
+<script>
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const MIN_CODE = 28;
+  let warnings;
+
+  const ticks = ({ n, of }) => Array.from({ length: of }, (_, i) => `<i class="${i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''}"></i>`).join('');
+
+  const frame = (d, body) => `
+    <header><h1>${d.title}</h1><div class="progress" style="--tick:${Math.min(30, 320 / d.scene.of)}px">${d.part ? `<span>${d.partLabel}</span>` : ''}${ticks(d.scene)}</div></header>
+    <main>${body}</main>`;
+
+  /** rows: [{ html, n?, on?, near? }], only the visible ones. */
+  const rowsHtml = (p, kind = '') => `
+    <div class="rows ${kind} ${p.lit ? 'lit' : ''} ${p.above ? 'above' : ''} ${p.below ? 'below' : ''}" data-count="${p.rows.length}" data-longest="${p.longest}" data-what="${p.what}">
+      ${p.rows.map((r) => `<div class="row ${r.on ? 'on' : r.near ? 'near' : ''}" data-line="${r.line}">${r.n ? `<span class="n">${r.n}</span>` : ''}${r.lead || ''}<span class="t">${r.html || ' '}</span></div>`).join('')}
+    </div>`;
+
+  /** As large as the number of rows and the longest line allow. */
+  function sizeRows(box) {
+    const { count, longest, what } = box.dataset;
+    const room = box.clientHeight - 8;
+    const gutter = $('.n', box) ? 4.6 : 0;
+    const perChar = 0.6021;
+    const byWidth = (box.clientWidth - 56) / ((Number(longest) + gutter) * perChar);
+    const font = Math.max(MIN_CODE, Math.floor(Math.min(38, room / count / 1.14, byWidth)));
+    const height = Math.floor(Math.min(font * 1.5, room / count));
+    box.style.cssText = `font-size:${font}px;line-height:${height}px`;
+    if (height * count < room - 60) box.parentNode.classList.add('loose');
+    const fits = Math.floor((box.clientWidth - 56) / (font * perChar) - gutter);
+    const rows = all('.row', box);
+    for (const row of rows) row.style.height = `${height}px`;
+    for (const row of rows.filter((r) => r.matches('.on') || !box.matches('.lit'))) {
+      const text = $('.t', row);
+      if (text.scrollWidth <= text.clientWidth + 1) continue;
+      const indent = /^ */.exec(text.textContent)[0].length + 4;
+      text.style.cssText = `white-space:pre-wrap;overflow-wrap:anywhere;padding-left:${indent}ch;text-indent:-${indent}ch`;
+      row.style.height = 'auto';
+    }
+    // Wrapped lines need room: give up unlit rows at the edge that is farther from the focus.
+    const used = () => all('.row', box).reduce((sum, row) => sum + row.offsetHeight, 0);
+    while (used() > room) {
+      const left = all('.row', box);
+      const lit = left.map((row, i) => (row.matches('.on') ? i : -1)).filter((i) => i >= 0);
+      const top = lit.length ? lit[0] : 0;
+      const bottom = lit.length ? left.length - 1 - lit.at(-1) : 0;
+      if (!top && !bottom) {
+        warnings.push(`text is cut: ${what}the long lines in focus need more room than the picture has (${fits} characters fit on a line)`);
+        break;
+      }
+      left[top > bottom ? 0 : left.length - 1].remove();
+    }
+  }
+
+  /** Make the font smaller until the text fits, and say so when it never does. */
+  function shrink(el, min, what) {
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const over = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 4;
+    while (over() && size > min) el.style.fontSize = `${(size -= 2)}px`;
+    if (over()) warnings.push(`${what} is cut: make it shorter`);
+  }
+
+  // ---------------------------------------------------------------- diagram
+
+  function drawDiagram(d) {
+    const box = $('.diagram');
+    const svg = $('svg', box);
+    const { width, height } = svg.viewBox.baseVal;
+    const { textSize } = d;
+    const scale = Math.min(box.clientWidth / width, box.clientHeight / height, 40 / textSize);
+    svg.style.width = `${width * scale}px`;
+    svg.style.height = `${height * scale}px`;
+    const size = Math.round(textSize * scale);
+    if (size < 24) {
+      const wide = box.clientWidth / width < box.clientHeight / height;
+      warnings.push(`diagram is too small to read (text ${size} px, needs 24): ${wide ? (/^\s*(flowchart|graph)\s+(LR|RL)/m.test(d.mermaid) ? 'write "flowchart TD" or use fewer boxes' : 'use fewer boxes side by side') : 'use fewer boxes'}`);
+    }
+    if (!d.focus) return;
+    const idOf = (el) => el.dataset.ast?.slice(2);
+    const boxes = all('.node, .participant');
+    const links = all('.edge, .transition, .message');
+    const groups = all('.cluster');
+    const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const named = (list) => list.find((el) => idOf(el) === d.focus) || list.find((el) => same(el.textContent, d.focus));
+    const found = named(boxes) || named(groups);
+    if (!found) return warnings.push(`focus "${d.focus}" is not in the diagram. Boxes: ${boxes.map(idOf).filter(Boolean).slice(0, 12).join(', ')}`);
+    const around = found.getBoundingClientRect();
+    const inside = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= around.left && r.right <= around.right && r.top >= around.top && r.bottom <= around.bottom;
+    };
+    const lit = found.matches('.cluster') ? new Set(boxes.filter(inside)) : new Set([found]);
+    const ids = new Set([...lit].map(idOf));
+    const near = new Set();
+    const labels = all('.edgeLabel');
+    for (const link of links) {
+      const ends = idOf(link).split('>');
+      const linked = ends.some((id) => ids.has(id));
+      if (linked) ends.forEach((id) => near.add(id));
+      for (const el of [link, ...labels.filter((l) => l.dataset.id === link.dataset.id)]) el.classList.add(linked ? 'linked' : 'faded');
+    }
+    for (const el of boxes) if (lit.has(el)) el.classList.add('focus'); else if (!near.has(idOf(el))) el.classList.add('faded');
+    for (const link of all('.linked')) link.parentNode.append(link);
+  }
+
+  // ---------------------------------------------------------------- screen
+
+  async function loadImage(src) {
+    const img = new Image();
+    img.src = src;
+    try {
+      await img.decode();
+    } catch {
+      throw new Error(`cannot open the picture ${decodeURI(src)}`);
+    }
+    return img;
+  }
+
+  function isEmpty(img) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 96;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, 96, 96);
+    const { data } = ctx.getImageData(0, 0, 96, 96);
+    let different = 0;
+    for (let i = 4; i < data.length; i += 4) if (Math.abs(data[i] - data[0]) + Math.abs(data[i + 1] - data[1]) + Math.abs(data[i + 2] - data[2]) > 24) different++;
+    return different < 8;
+  }
+
+  /** Show `view` (a part of the picture, in its own pixels) at x,y with the given scale. */
+  function place(shot, { x, y, scale, view, mark, kind = '', edge = 8 }) {
+    const el = document.createElement('div');
+    el.className = `shot ${kind}`;
+    el.style.cssText = `left:${x}px;top:${y}px;width:${view.w * scale}px;height:${view.h * scale}px`;
+    el.innerHTML = `<img src="${shot.src}" style="left:${-view.x * scale}px;top:${-view.y * scale}px;width:${shot.width * scale}px">`;
+    if (mark) {
+      const left = Math.max(2, (mark.x - view.x) * scale - edge);
+      const top = Math.max(2, (mark.y - view.y) * scale - edge);
+      const right = Math.min(view.w * scale - 2, (mark.x + mark.w - view.x) * scale + edge);
+      // A mark that goes on below the view stays open at the bottom.
+      const open = mark.y + mark.h > view.y + view.h + 1;
+      const bottom = open ? view.h * scale + 20 : Math.min(view.h * scale - 2, (mark.y + mark.h - view.y) * scale + edge);
+      el.insertAdjacentHTML('beforeend', `<div class="mark" style="left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px"></div>`);
+    }
+    $('.stage').append(el);
+    return all('img', el);
+  }
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  async function drawScreen(d) {
+    const { shot } = d;
+    const stage = $('.stage');
+    const W = stage.clientWidth;
+    const H = stage.clientHeight;
+    const whole = { x: 0, y: 0, w: shot.width, h: shot.height };
+    let { mark } = shot;
+    if (mark && (mark.x >= shot.width || mark.y >= shot.height || mark.x + mark.w <= 0 || mark.y + mark.h <= 0 || mark.w < 1 || mark.h < 1)) {
+      warnings.push('focus is outside the picture');
+      mark = null;
+    }
+    if (mark) {
+      const x = Math.max(0, mark.x);
+      const y = Math.max(0, mark.y);
+      mark = { x, y, w: Math.min(shot.width, mark.x + mark.w) - x, h: Math.min(shot.height, mark.y + mark.h) - y };
+    }
+    if (isEmpty(await loadImage(shot.src))) warnings.push('picture is empty');
+    const images = d.portrait ? drawPhone(shot, mark, whole, W, H) : drawWide(shot, mark, whole, W, H, d.wide);
+    await Promise.all(images.map((img) => img.decode()));
+  }
+
+  function drawWide(shot, mark, whole, W, H, wide) {
+    const fit = Math.min(W / shot.width, H / shot.height);
+    const sharp = clamp(3600 / shot.width, 1, 2);
+    // Text of a normal app is about 12 px in the whole picture, so go closer as soon as it helps.
+    // A tall mark, like a long table, then shows its top part.
+    const close = mark && Math.max(Math.min(sharp, (W * 0.8) / mark.w, (H * 0.8) / mark.h), Math.min(sharp, (W * 0.9) / mark.w, fit * 2));
+    if (wide || !mark || close < fit * 1.3) return place(shot, { x: (W - shot.width * fit) / 2, y: (H - shot.height * fit) / 2, scale: fit, view: whole, mark });
+    const view = { w: Math.min(shot.width, W / close), h: Math.min(shot.height, H / close) };
+    view.x = clamp(mark.x + mark.w / 2 - view.w / 2, 0, shot.width - view.w);
+    view.y = clamp(Math.min(mark.y + mark.h / 2 - view.h / 2, mark.y - 60), 0, shot.height - view.h);
+    const x0 = (W - view.w * close) / 2;
+    const images = place(shot, { x: x0, y: 0, scale: close, view, mark, edge: 12 });
+    const small = 330 / shot.width;
+    const size = { w: 330, h: shot.height * small };
+    const box = { l: (mark.x - view.x) * close + x0 - 36, t: (mark.y - view.y) * close - 36, r: (mark.x + mark.w - view.x) * close + x0 + 36, b: (mark.y + mark.h - view.y) * close + 36 };
+    const right = x0 + view.w * close;
+    const corner = [[right - size.w - 24, view.h * close - size.h - 24], [right - size.w - 24, 24], [x0 + 24, view.h * close - size.h - 24], [x0 + 24, 24]].find(
+      ([x, y]) => x > box.r || x + size.w < box.l || y > box.b || y + size.h < box.t,
+    );
+    if (corner) images.push(...place(shot, { x: corner[0], y: corner[1], scale: small, view: whole, mark, kind: 'map', edge: 4 }));
+    return images;
+  }
+
+  function drawPhone(shot, mark, whole, W, H) {
+    const scale = Math.min(H / shot.height, 560 / shot.width);
+    const w = shot.width * scale;
+    const textRight = 1160;
+    const x = W - w - Math.max(20, (W - textRight - w) / 2 - 20);
+    const y = (H - shot.height * scale) / 2;
+    const images = place(shot, { x, y, scale, view: whole, mark, kind: 'phone', edge: 6 });
+    const header = $('header');
+    const top = header.offsetTop + header.offsetHeight - stageTop() + 44;
+    const room = { w: textRight, h: H - top };
+    const pad = mark && Math.max(14, Math.min(40, mark.h * 0.25));
+    const view = mark && { x: Math.max(0, mark.x - pad), y: Math.max(0, mark.y - pad) };
+    if (view) {
+      view.w = Math.min(shot.width, mark.x + mark.w + pad) - view.x;
+      view.h = Math.min(shot.height, mark.y + mark.h + pad) - view.y;
+    }
+    const close = mark && Math.min(1.25, room.w / view.w, room.h / view.h);
+    if (!mark || close < scale * 1.4) {
+      document.body.classList.add('alone');
+      header.style.top = `${stageTop() + (H - header.offsetHeight) / 2}px`;
+      return images;
+    }
+    return [...images, ...place(shot, { x: 0, y: top, scale: close, view })];
+  }
+
+  const stageTop = () => $('main').offsetTop;
+
+  // ---------------------------------------------------------------- draw
+
+  const scenes = {
+    title: (d) => `<main><div class="card">${d.part ? `<div class="part"><span>${d.partLabel}</span>${ticks(d.part)}</div>` : ''}<h2>${d.title}</h2>${d.sub ? `<p>${d.sub}</p>` : ''}</div></main>`,
+    bullets: (d) => frame(d, `<ol>${d.points.map((p, i) => `<li class="${i < d.shown ? '' : 'later'}"><b>${i + 1}</b><span>${p}</span></li>`).join('')}</ol>`),
+    tree: (d) => frame(d, `<div class="panel tree">${rowsHtml(d.panel)}</div>`),
+    code: (d) => frame(d, `<div class="panel"><div class="bar"><span class="grow">${d.file}</span></div>${rowsHtml(d.panel)}</div>`),
+    terminal: (d) => frame(d, `<div class="panel"><div class="bar"><b>$</b><span class="grow">${d.command}</span>${d.status}</div>${rowsHtml(d.panel)}</div>`),
+    api: (d) =>
+      frame(d, `<div class="columns">${d.request ? `<div class="panel"><div class="bar"><b>${d.method}</b><span class="grow">${d.path}</span></div>${rowsHtml(d.request)}</div>` : ''}
+        <div class="panel"><div class="bar">${d.request ? '<span class="grow"></span>' : `<b>${d.method}</b><span class="grow">${d.path}</span>`}${d.status}</div>${rowsHtml(d.panel)}</div></div>`),
+    diagram: (d) => frame(d, `<div class="diagram">${d.svg}</div>`),
+    screen: (d) => frame(d, '<div class="stage"></div>'),
+  };
+
+  async function draw(d) {
+    warnings = [];
+    document.documentElement.lang = d.language;
+    document.documentElement.className = d.theme === 'light' ? 'light' : '';
+    document.body.className = `${d.caption || d.avatar ? '' : 'full'} ${d.portrait ? 'portrait' : ''}`;
+    document.body.innerHTML = `${scenes[d.type](d)}${d.caption ? `<footer><p>${d.caption}</p></footer>` : ''}`;
+    if (d.portrait) $('header').prepend($('.progress'));
+    if ($('h1')) shrink($('h1'), 40, 'title');
+    if (d.type === 'title') {
+      const title = $('h2');
+      for (let size = parseFloat(getComputedStyle(title).fontSize); $('.card').offsetHeight > $('main').clientHeight && size > 48; ) title.style.fontSize = `${(size -= 4)}px`;
+      if ($('.card').offsetHeight > $('main').clientHeight) warnings.push('title is cut: make it shorter');
+    }
+    if (d.type === 'bullets') {
+      const list = $('ol');
+      for (let size = parseFloat(getComputedStyle($('li')).fontSize); list.offsetHeight > $('main').clientHeight && size > 36; ) {
+        size -= 2;
+        for (const li of all('li')) li.style.fontSize = `${size}px`;
+        list.style.gap = `${size * 0.6}px`;
+      }
+      if (list.offsetHeight > $('main').clientHeight) warnings.push('text is cut: use fewer or shorter points');
+    }
+    all('.rows').forEach(sizeRows);
+    const bar = $('.bar .grow');
+    if (bar && bar.scrollWidth > bar.clientWidth + 1) warnings.push(`text is cut: "${bar.textContent.slice(0, 40)}…" is too long for one line`);
+    if (d.type === 'diagram') drawDiagram(d);
+    if (d.type === 'screen') await drawScreen(d);
+    const caption = $('footer p');
+    if (caption && caption.offsetHeight > 160) warnings.push('caption is cut: it needs more than two lines');
+    return warnings;
+  }
+
+  /** mermaid runs on one page only; the SVG text is then used by every page. */
+  async function diagram(text, fontFamily) {
+    mermaid.initialize({ startOnLoad: false, themeVariables: { fontFamily, fontSize: '24px' }, flowchart: { nodeSpacing: 40, rankSpacing: 50, padding: 16 } });
+    const { svg } = await mermaid.render(`m${Math.random().toString(36).slice(2)}`, text);
+    return { svg, textSize: 24 };
+  }
+
+  /** The narrator: a girl or a boy, with the mouth closed (0), half open (1) or open (2), and the eyes open or closed. */
+  function avatarSvg(who, light, mouth, blink, size) {
+    const girl = who === 'girl';
+    const [skin, shade, hair, line] = ['#ebba92', '#d89f78', '#241c18', '#8f3f36'];
+    const eye = (x) =>
+      blink
+        ? `<path d="M${x - 4.2},57.5 q4.2,3.2 8.4,0" fill="none" stroke="${hair}" stroke-width="2" stroke-linecap="round"/>`
+        : `<ellipse cx="${x}" cy="57" rx="3.3" ry="4.4" fill="${hair}"/><circle cx="${x + 1.2}" cy="55.3" r="1.2" fill="#fff"/>` +
+          (girl ? `<path d="M${x < 60 ? x - 3.4 : x + 3.4},54 l${x < 60 ? -2.6 : 2.6},-1.8" stroke="${hair}" stroke-width="1.4" stroke-linecap="round"/>` : '');
+    const mouths = [
+      `<path d="M52.5,70.5 q7.5,5.5 15,0" fill="none" stroke="${line}" stroke-width="2.4" stroke-linecap="round"/>`,
+      `<ellipse cx="60" cy="72" rx="5.6" ry="3.4" fill="#7c2b2b"/><ellipse cx="60" cy="73.6" rx="3.2" ry="1.5" fill="#dd7a70"/>`,
+      `<ellipse cx="60" cy="73" rx="6.8" ry="6" fill="#7c2b2b"/><path d="M54.6,70 q5.4,-2.2 10.8,0 v1.6 h-10.8z" fill="#fff"/><ellipse cx="60" cy="76.6" rx="3.8" ry="2.2" fill="#dd7a70"/>`,
+    ];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}">
+      <clipPath id="round"><circle cx="60" cy="60" r="56.5"/></clipPath>
+      <circle cx="60" cy="60" r="56.5" fill="${light ? '#fff' : '#232b39'}"/>
+      <g clip-path="url(#round)">
+        ${girl ? `<path d="M26,66 C22,10 98,10 94,66 L97,112 H23 Z" fill="${hair}"/>` : ''}
+        <ellipse cx="60" cy="121" rx="43" ry="30" fill="${girl ? '#e2647d' : '#4a8fd8'}"/>
+        <path d="M${girl ? '47,94 Q60,107 73,94' : '49,93 L60,104 L71,93'}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="52" y="74" width="16" height="21" rx="7" fill="${shade}"/>
+        ${girl ? '' : `<circle cx="35.6" cy="58" r="4.6" fill="${shade}"/><circle cx="84.4" cy="58" r="4.6" fill="${shade}"/>`}
+        <ellipse cx="60" cy="55" rx="24" ry="27" fill="${skin}"/>
+        <path d="${girl ? 'M35,58 C31,13 89,13 85,58 C83,45 76,37 64,37 C50,37 39,44 35,58 Z' : 'M35.5,52 C32,14 88,14 84.5,52 C83,43 77,37 67,38.5 C59,39.5 53,34.5 47,37.5 C41,40.5 37.5,45 35.5,52 Z'}" fill="${hair}"/>
+        ${girl ? `<circle cx="81" cy="42" r="3.4" fill="${light ? '#c2500a' : '#ffb454'}"/>` : ''}
+        <path d="M45,48.5 q5,-3 10,-.4 M65,48.1 q5,-2.6 10,.4" fill="none" stroke="${hair}" stroke-width="1.9" stroke-linecap="round"/>
+        ${eye(50)}${eye(70)}
+        <path d="M58.8,62.5 q1.6,3 3.2,.8" fill="none" stroke="${shade}" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="42.5" cy="66.5" r="5" fill="#f08484" fill-opacity="${girl ? 0.42 : 0.22}"/><circle cx="77.5" cy="66.5" r="5" fill="#f08484" fill-opacity="${girl ? 0.42 : 0.22}"/>
+        ${mouths[mouth]}
+      </g>
+      <circle cx="60" cy="60" r="56.5" fill="none" stroke="${light ? '#c2500a' : '#ffb454'}" stroke-width="2.6"/>
+    </svg>`;
+  }
+
+  /** The six pictures of the narrator, one under the other, as raw RGBA in base64: three mouths with open eyes, then with closed eyes. */
+  async function avatarFrames(who, light, size) {
+    const canvas = new OffscreenCanvas(size, size * 6);
+    const pen = canvas.getContext('2d');
+    await Promise.all(
+      [0, 1, 2, 3, 4, 5].map(async (i) => {
+        const image = new Image();
+        image.src = `data:image/svg+xml,${encodeURIComponent(avatarSvg(who, light, i % 3, i > 2, size))}`;
+        await image.decode();
+        pen.drawImage(image, 0, i * size);
+      }),
+    );
+    const { data } = pen.getImageData(0, 0, size, size * 6);
+    let text = '';
+    for (let at = 0; at < data.length; at += 0x8000) text += String.fromCharCode(...data.subarray(at, at + 0x8000));
+    return btoa(text);
+  }
+
+  function sheet(pictures, columns, narrator) {
+    const face = narrator ? `<div style="position:absolute;left:${narrator.x / 19.2}%;top:${narrator.y / 10.8}%;width:${narrator.size / 19.2}%">${avatarSvg(narrator.who, narrator.light, 0, false, '100%')}</div>` : '';
+    document.documentElement.className = '';
+    document.body.style.cssText = 'width:1600px;height:auto;overflow:visible;padding:12px';
+    document.body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${columns},1fr);gap:12px">${pictures
+      .map((p) => `<div><div style="position:relative"><img src="${p.src}" style="width:100%;display:block;border-radius:4px;box-shadow:0 0 0 1px var(--line)">${face}</div><div style="font-size:22px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.label}</div></div>`)
+      .join('')}</div>`;
+    return Promise.all(all('img').map((img) => img.decode())).then(() => Math.ceil(document.body.offsetHeight));
+  }
+</script>

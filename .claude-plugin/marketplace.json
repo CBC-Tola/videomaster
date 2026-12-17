@@ -1,0 +1,8 @@
+{
+  "name": "videomaster",
+  "owner": { "name": "CBC-Tola" },
+  "description": "Narrated videos that explain a code project or a website, in English or Khmer.",
+  "plugins": [
+    { "name": "videomaster", "source": "./", "description": "Make a narrated explainer video about a code project, in English or Khmer: real code, real app screens, diagrams, captions." }
+  ]
+}

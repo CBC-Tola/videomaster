@@ -1,0 +1,8 @@
+{
+  "description": "videomaster: saves the plugin settings where the vm helper can read them.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/vm.mjs\" hook", "timeout": 10 }] }
+    ]
+  }
+}
