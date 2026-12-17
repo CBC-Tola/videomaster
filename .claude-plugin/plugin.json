@@ -1,7 +1,7 @@
 {
   "name": "videomaster",
   "displayName": "videomaster",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Make a narrated explainer video about a code project, in English or Khmer: real code, real app screens (web, API, terminal, Android, iOS Simulator, Mac), diagrams and captions.",
   "author": { "name": "CBC-Tola" },
   "homepage": "https://github.com/CBC-Tola/videomaster",
