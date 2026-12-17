@@ -8,24 +8,29 @@ videomaster is a plugin for [Claude Code](https://claude.com/claude-code). Claud
 
 ## Install
 
-You need a Mac with Google Chrome, Node 22 or newer, and ffmpeg:
+You need a Mac. Open Terminal and paste this one line:
 
 ```sh
-brew install node ffmpeg
+curl -fsSL https://raw.githubusercontent.com/CBC-Tola/videomaster/main/install.sh | bash
 ```
 
-Then type these two lines in Claude Code:
+It installs videomaster and everything it needs (Homebrew, Node, ffmpeg, Google Chrome and Claude Code), and skips what you already have. Run the same line again later to update.
+
+<details>
+<summary>You already have Claude Code, Node 22, ffmpeg and Chrome?</summary>
+
+Then these two lines inside Claude Code are enough. Open a new session afterwards.
 
 ```text
 /plugin marketplace add CBC-Tola/videomaster
 /plugin install videomaster@videomaster
 ```
 
-Open a new Claude Code session, and you are ready.
+</details>
 
 ## Make a video
 
-Open Claude Code in your project and ask:
+Open your project in Terminal, type `claude`, and ask:
 
 ```text
 /videomaster:make how login works
